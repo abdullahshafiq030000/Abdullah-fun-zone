@@ -1,0 +1,282 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Abdullah Fun Zone</title>
+<style>
+*{box-sizing:border-box}
+body{margin:0;background:#090d1b;color:#fff;font-family:Arial,sans-serif}
+header{text-align:center;padding:28px 12px;background:linear-gradient(120deg,#151b42,#482078)}
+header h1{color:#55eaff;margin:0;font-size:30px}
+header p{color:#ddd}
+nav{display:flex;justify-content:center;gap:8px;flex-wrap:wrap;padding:12px;background:#10172b;position:sticky;top:0}
+button{border:0;border-radius:9px;padding:11px 15px;background:#00c9e8;color:#07111b;font-weight:bold;cursor:pointer;margin:4px}
+button:hover{background:#8af3ff}
+nav button{background:#222e4c;color:white}
+main{max-width:900px;margin:auto;padding:15px}
+section{display:none;background:#111a30;border:1px solid #293858;border-radius:15px;padding:18px;margin:15px 0}
+section.active{display:block}
+h2{color:#58eaff}
+input{padding:12px;border-radius:8px;border:1px solid #53617d;background:#091225;color:white;max-width:100%}
+.card{background:#1a2744;border-radius:12px;padding:15px;margin:10px 0}
+.big{font-size:24px;text-align:center}
+.grid{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
+.cell{height:75px;font-size:28px;background:#26395e;color:white}
+.memory{font-size:25px;height:65px;width:100%;margin:0}
+footer{text-align:center;padding:25px;color:#9ca9c8}
+small{color:#aab7d5}
+</style>
+</head>
+<body>
+
+<header>
+<h1>🎮 Abdullah Fun Zone</h1>
+<p>Games • Quiz • Jokes • Fun</p>
+</header>
+
+<nav>
+<button onclick="show('home')">Home</button>
+<button onclick="show('games')">Games</button>
+<button onclick="show('quiz')">Quiz</button>
+<button onclick="show('fun')">Funny Zone</button>
+<button onclick="show('profile')">Profile</button>
+<button onclick="show('scores')">Leaderboard</button>
+</nav>
+
+<main>
+<section id="home" class="active">
+<h2>Welcome to Abdullah Fun Zone! 🚀</h2>
+<p>Welcome! Yahan games khelo, quiz solve karo aur fun karo.</p>
+<div class="card big">🏆 Play • Learn • Enjoy</div>
+<button onclick="show('games')">Play Games</button>
+<button onclick="show('quiz')">Start Quiz</button>
+</section>
+
+<section id="games">
+<h2>🎮 Mini Games</h2>
+<div class="card">
+<h3>Tic-Tac-Toe</h3>
+<p id="gameStatus">Player X ki turn</p>
+<div class="grid" id="board"></div>
+<button onclick="resetGame()">Restart Game</button>
+</div>
+<div class="card">
+<h3>Memory Cards 🧠</h3>
+<p>Same emojis ke pairs dhoondo.</p>
+<div class="grid" id="memory"></div>
+<button onclick="startMemory()">New Game</button>
+<p id="memoryStatus"></p>
+</div>
+</section>
+
+<section id="quiz">
+<h2>🧠 General Knowledge Quiz</h2>
+<div class="card">
+<h3 id="question">Question yahan ayega</h3>
+<div id="answers"></div>
+<p id="quizStatus"></p>
+<button onclick="nextQuestion()">Next Question</button>
+</div>
+</section>
+
+<section id="fun">
+<h2>😂 Funny Zone</h2>
+<div class="card">
+<h3>Random Joke</h3>
+<p id="joke">Button dabao aur joke dekho!</p>
+<button onclick="newJoke()">Next Joke</button>
+</div>
+<div class="card">
+<h3>🤔 Riddle</h3>
+<p id="riddle">Aisi kya cheez hai jo chalti hai magar pair nahi hote?</p>
+<button onclick="document.getElementById('answer').style.display='block'">Answer dekho</button>
+<p id="answer" style="display:none">Clock! ⏰</p>
+</div>
+</section>
+
+<section id="profile">
+<h2>👤 Your Profile</h2>
+<p>Apna player name likho:</p>
+<input id="playerName" placeholder="Your name">
+<button onclick="saveName()">Save Name</button>
+<p id="welcome"></p>
+<small>Profile is browser mein save hoti hai.</small>
+</section>
+
+<section id="scores">
+<h2>🏆 Leaderboard</h2>
+<p>Is device par save hone wale points:</p>
+<h3 id="totalPoints">0 points</h3>
+<div id="scoreList"></div>
+<small>Ye abhi local leaderboard hai, public shared leaderboard nahi.</small>
+</section>
+</main>
+
+<footer>© 2026 Abdullah Fun Zone | Made for Fun ❤️</footer>
+
+<script>
+const $=id=>document.getElementById(id);
+function show(id){
+document.querySelectorAll("main section").forEach(s=>s.classList.remove("active"));
+$(id).classList.add("active");
+if(id==="scores") updateScores();
+if(id==="profile") loadProfile();
+}
+
+let points=Number(localStorage.getItem("afz_points")||0);
+function addPoints(n){
+points+=n;
+localStorage.setItem("afz_points",points);
+updateScores();
+}
+function updateScores(){
+$("totalPoints").textContent=points+" points";
+$("scoreList").innerHTML="<div class='card'>"+(localStorage.getItem("afz_name")||"Player")+" — "+points+" points</div>";
+}
+
+function saveName(){
+let name=$("playerName").value.trim();
+if(!name){alert("Name likho!");return}
+localStorage.setItem("afz_name",name);
+loadProfile();
+}
+function loadProfile(){
+let name=localStorage.getItem("afz_name")||"";
+$("playerName").value=name;
+$("welcome").textContent=name?"Welcome, "+name+"!":"Abhi profile nahi bani.";
+}
+
+// Tic Tac Toe
+let cells=Array(9).fill("");
+let turn="X",finished=false;
+function drawBoard(){
+$("board").innerHTML="";
+cells.forEach((v,i)=>{
+let b=document.createElement("button");
+b.className="cell";
+b.textContent=v;
+b.onclick=()=>play(i);
+$("board").appendChild(b);
+});
+}
+function play(i){
+if(cells[i]||finished)return;
+cells[i]=turn;
+drawBoard();
+let wins=[[0,1,2],[3,4,5],[6,7,8],[0,3,6],[1,4,7],[2,5,8],[0,4,8],[2,4,6]];
+let winner=wins.find(w=>w.every(x=>cells[x]===turn));
+if(winner){
+$("gameStatus").textContent="Player "+turn+" wins! 🎉";
+finished=true;
+addPoints(10);
+}else if(cells.every(Boolean)){
+$("gameStatus").textContent="Draw!";
+finished=true;
+}else{
+turn=turn==="X"?"O":"X";
+$("gameStatus").textContent="Player "+turn+" ki turn";
+}
+}
+function resetGame(){
+cells=Array(9).fill("");
+turn="X";finished=false;
+$("gameStatus").textContent="Player X ki turn";
+drawBoard();
+}
+drawBoard();
+
+// Memory Game
+let deck=[],opened=[],matched=0;
+function startMemory(){
+let emojis=["🐱","🐶","🍎","🚀","⚽","🌟"];
+deck=[...emojis,...emojis].sort(()=>Math.random()-.5);
+opened=[];matched=0;
+$("memoryStatus").textContent="Pairs dhoondo!";
+$("memory").innerHTML="";
+deck.forEach((emoji,i)=>{
+let b=document.createElement("button");
+b.className="memory";
+b.textContent="❔";
+b.onclick=()=>flipCard(i,b);
+$("memory").appendChild(b);
+});
+}
+function flipCard(i,b){
+if(opened.length===2||opened.includes(i)||b.dataset.done)return;
+b.textContent=deck[i];
+opened.push(i);
+if(opened.length===2){
+let buttons=$("memory").children;
+if(deck[opened[0]]===deck[opened[1]]){
+buttons[opened[0]].dataset.done="1";
+buttons[opened[1]].dataset.done="1";
+matched++;
+opened=[];
+addPoints(5);
+if(matched===6)$("memoryStatus").textContent="You won! 🎉";
+}else{
+let old=[...opened];
+setTimeout(()=>{
+old.forEach(x=>buttons[x].textContent="❔");
+opened=[];
+},800);
+}
+}
+}
+startMemory();
+
+// Quiz
+const questions=[
+{q:"Pakistan ka capital kya hai?",a:["Lahore","Islamabad","Karachi"],c:1},
+{q:"Red Planet kise kehte hain?",a:["Mars","Venus","Earth"],c:0},
+{q:"5 + 7 kitne hote hain?",a:["10","12","14"],c:1},
+{q:"Duniya ka sab se bara ocean?",a:["Atlantic","Indian","Pacific"],c:2},
+{q:"Computer ka brain kya hai?",a:["CPU","Mouse","Keyboard"],c:0}
+];
+let qi=0,answered=false;
+function loadQuestion(){
+let q=questions[qi];
+$("question").textContent=q.q;
+$("answers").innerHTML="";
+answered=false;
+q.a.forEach((a,i)=>{
+let b=document.createElement("button");
+b.textContent=a;
+b.style.display="block";
+b.style.width="100%";
+b.onclick=()=>{
+if(answered)return;
+answered=true;
+if(i===q.c){
+$("quizStatus").textContent="Correct! +5 points 🎉";
+addPoints(5);
+}else{
+$("quizStatus").textContent="Wrong answer. Correct: "+q.a[q.c];
+}
+};
+$("answers").appendChild(b);
+});
+}
+function nextQuestion(){
+qi=(qi+1)%questions.length;
+$("quizStatus").textContent="";
+loadQuestion();
+}
+loadQuestion();
+
+// Funny jokes
+const jokes=[
+"Teacher: Homework kahan hai? Student: Sir, homework vacation par gaya hai! 😂",
+"Computer thak gaya? Usay rest mode mein daal do! 😄",
+"Math book udaas kyun thi? Uske bohat problems thay! 🤣",
+"Mobile school kyun gaya? Apni memory improve karne! 😁"
+];
+function newJoke(){
+$("joke").textContent=jokes[Math.floor(Math.random()*jokes.length)];
+}
+loadProfile();
+updateScores();
+</script>
+</body>
+</html>
